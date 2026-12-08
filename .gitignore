@@ -13,3 +13,14 @@ models/
 runtime/
 *.tfstate*
 .terraform/
+
+# Private development and submission-preparation notes
+/.specify/
+/spec/
+/tasks/
+/AGENTS.md
+/SUBMISSION.md
+/SUBMISSION_AUDIT.md
+/SUBMISSION_EMAIL.txt
+/WEBSITE_GUIDE.md
+/verification-report.md

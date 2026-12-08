@@ -18,7 +18,7 @@ AI coding assistance was used for this project, as permitted by the assignment. 
 
 ## Evidence and limits
 
-- The latest provider regression run passed **79 tests**, with zero skips and one TestClient dependency warning. Test output is retained under `tasks/`.
+- The latest provider regression run passed **79 tests**, with zero skips and one TestClient dependency warning. Test output is retained in `evaluation/verification/test-results.txt`.
 - The original evaluation contains 54 cases: 53 executed, one lacked a real disease image, and 47 passed every literal machine check. This is not an accuracy claim.
 - Separate generated-audio checks reached source-backed answers in English, Hindi, Marathi and Tamil. Telugu recognition was poor; repetitive output is rejected. Generated audio is not human-recorded/native-speaker validation.
 - Native-speaker review, real-photo disease accuracy, hosted CI execution and cloud deployment remain unverified unless separately documented.

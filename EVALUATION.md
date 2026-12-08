@@ -121,7 +121,7 @@ The transcript runner above does not grade audio. `evaluation/voice-results-edge
 | Tamil | Transcript reached sourced paddy price 2290; answer audio generated |
 | Telugu | Repetitive/unusable transcription; initial pipeline did not answer the intended market question. Final repetition-filter recheck rejected it with HTTP 400; use text or retry |
 
-These samples demonstrate an English-plus-three-regional synthetic pipeline baseline, not human speech accuracy or native-speaker intelligibility. All transcripts require user review/edit before sending. Native-language review remains unverified. See `evaluation/voice-quality-recheck.json` and verification-report.md. Regenerating this transcript report does not regenerate the separate audio artifacts.
+These samples demonstrate an English-plus-three-regional synthetic pipeline baseline, not human speech accuracy or native-speaker intelligibility. All transcripts require user review/edit before sending. Native-language review remains unverified. See `evaluation/voice-quality-recheck.json` and the known limitations in README.md. Regenerating this transcript report does not regenerate the separate audio artifacts.
 
 ## Submission-preparation mixed-speech check
 
