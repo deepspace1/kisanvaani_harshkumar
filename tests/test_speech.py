@@ -42,7 +42,11 @@ def test_transcription_sends_decoded_audio_to_groq(
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(16000)
-        wav.writeframes(np.zeros(16000, dtype=np.int16).tobytes())
+        wav.writeframes(
+            (3000 * np.sin(2 * np.pi * 220 * np.arange(16000) / 16000))
+            .astype(np.int16)
+            .tobytes()
+        )
 
     data = buffer.getvalue()
     if streaming_webm:
@@ -79,6 +83,7 @@ def test_transcription_sends_decoded_audio_to_groq(
         body = request.content
         assert b"RIFF" in body and b"WAVE" in body
         assert b"whisper-large-v3-turbo" in body
+        assert b'name="prompt"' not in body
         assert (b"\r\n\r\nhi\r\n" if language == "hi-en" else b"\r\n\r\nen\r\n") in body
         return httpx.Response(200, json={"text": "A test question"})
 
@@ -213,3 +218,36 @@ def test_cloud_transcription_requires_server_key(monkeypatch):
     )
     assert response.status_code == 503
     assert "GROQ_API_KEY" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("amplitude", [0, 2])
+def test_silent_audio_is_rejected_before_cloud_request(monkeypatch, amplitude):
+    import io
+    import wave
+
+    import numpy as np
+    from fastapi.testclient import TestClient
+
+    from services import speech
+    from services.security import internal_token
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+
+    def unexpected_cloud_request(**kwargs):
+        pytest.fail("Silent input must not reach the transcription model")
+
+    monkeypatch.setattr(speech.httpx, "AsyncClient", unexpected_cloud_request)
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(np.full(16000, amplitude, dtype=np.int16).tobytes())
+    response = TestClient(speech.app).post(
+        "/transcribe",
+        headers={"X-Internal-Token": internal_token()},
+        files={"file": ("silence.wav", buffer.getvalue(), "audio/wav")},
+        data={"language": "en"},
+    )
+    assert response.status_code == 400
+    assert "No audible speech" in response.json()["detail"]

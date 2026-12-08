@@ -10,7 +10,16 @@ from services.providers import LanguageModel, numeric_tokens
 CLOCK = "2026-12-01"
 LANGUAGES = {"en", "hi", "hi-en", "mr", "te", "ta"}
 CROPS = {
-    "soybean": ["soybean", "soya", "सोयाबीन", "సోయా", "சோயா"],
+    "soybean": [
+        "soybean",
+        "soyabean",
+        "soybeans",
+        "soyabeans",
+        "soya",
+        "सोयाबीन",
+        "సోయా",
+        "சோயா",
+    ],
     "onion": ["onion", "कांदा", "कांद्य", "कंद्य", "प्याज", "வெங்காய", "ఉల్లి"],
     "cotton": ["cotton", "कपास", "పత్తి", "பருத்தி"],
     "paddy": ["paddy", "rice", "धान", "நெல்", "நெல்ல", "వడ్లు", "వరి"],

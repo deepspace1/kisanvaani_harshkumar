@@ -311,13 +311,23 @@ class Store:
 
     def _raw(self, table):
         with self._lock:
-            return [
-                json.loads(r[0])
-                for r in self._execute(
-                    "SELECT payload FROM source_records WHERE table_name=? ORDER BY row_key",
-                    (table,),
-                ).fetchall()
-            ]
+            try:
+                result = [
+                    json.loads(r[0])
+                    for r in self._execute(
+                        "SELECT payload FROM source_records WHERE table_name=? ORDER BY row_key",
+                        (table,),
+                    ).fetchall()
+                ]
+                # Psycopg starts a transaction even for SELECT. Release its table
+                # lock before another service initializes or restarts.
+                if self.postgres:
+                    self.db.commit()
+                return result
+            except Exception:
+                if self.postgres:
+                    self.db.rollback()
+                raise
 
     def rows(self, table, principal=None, farmer_id=None):
         if table == "policy_facts":

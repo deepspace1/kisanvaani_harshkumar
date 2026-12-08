@@ -496,13 +496,29 @@ def create_app(auth=None, store=None, answer_fn=None):
         if r.status_code >= 400:
             if path == "/transcribe":
                 detail = {
-                    400: "Speech was not clear or the recording was invalid. Check your selected language and record again.",
+                    400: "No clear speech was detected or the recording was invalid. Check your microphone and selected language, then record again.",
                     429: "Cloud transcription limit reached. Wait and retry or type your question.",
                     503: "Cloud transcription unavailable. Check the server Groq key and connection, or type your question.",
                 }.get(
                     r.status_code,
                     "Cloud transcription unavailable. Try again or type your question.",
                 )
+                if r.status_code == 400:
+                    safe_details = {
+                        "No audible speech detected. Check your microphone and record again.",
+                        "Audio could not be decoded; try recording again",
+                        "Keep recordings within one minute",
+                        "Speech was not clear; speak closer or type your question",
+                    }
+                    try:
+                        upstream_detail = r.json().get("detail")
+                    except (ValueError, AttributeError):
+                        upstream_detail = None
+                    if (
+                        isinstance(upstream_detail, str)
+                        and upstream_detail in safe_details
+                    ):
+                        detail = upstream_detail
                 raise HTTPException(
                     r.status_code if r.status_code < 500 else 503, detail
                 )

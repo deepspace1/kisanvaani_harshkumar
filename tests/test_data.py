@@ -223,3 +223,12 @@ def assert_postgres_rls(store):
     assert {
         r["farmer_id"] for r in store.rows("loans", {"id": "F0023", "role": "farmer"})
     } == {"F0023"}
+
+
+def assert_postgres_public_reads_end_transaction(store):
+    """Real PostgreSQL check: public reads must not block service initialization."""
+    from psycopg.pq import TransactionStatus
+
+    assert store.postgres
+    assert store.rows("mandi_prices")
+    assert store.db.info.transaction_status == TransactionStatus.IDLE

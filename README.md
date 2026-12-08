@@ -26,7 +26,7 @@ After changing `.env`, rerun the startup command. To change ports, set `APP_PORT
 
 ## Use the assistant
 
-Choose a demo profile, select a language, and type or record a question. Review/edit a voice transcript before sending. Answers include sources; **Listen** plays the approved stored answer. Microphone access requires localhost or HTTPS. Text is the fallback.
+Choose a demo profile, select a language, and type or record a question. Review/edit a voice transcript before sending. Answers include sources; **Listen** plays the approved stored answer. Microphone access requires localhost or HTTPS. Use **Refresh inputs** and the microphone selector to choose your input. During recording, the level meter shows whether sound is arriving. **Listen to your recording** lets you check the captured audio even if transcription fails; the temporary preview clears when switching profiles/languages. Recordings are sent to Groq for transcription. Text is the fallback.
 
 | Profile | Role | Example |
 |---|---|---|

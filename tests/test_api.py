@@ -199,3 +199,30 @@ def test_health_reports_groq_configuration_without_secret(tmp_path, monkeypatch)
     response = c.get("/api/health")
     assert response.json()["llm_configuration"]["status"] == "configured"
     assert "unit-test-secret-not-returned" not in response.text
+
+
+def test_transcription_gateway_preserves_only_safe_error_details(tmp_path, monkeypatch):
+    import httpx
+
+    c = client(tmp_path)
+    login(c, "F0001")
+    for detail, visible in [
+        ("No audible speech detected. Check your microphone and record again.", True),
+        ("unexpected provider secret", False),
+    ]:
+        monkeypatch.setattr(
+            httpx,
+            "post",
+            lambda *args, detail=detail, **kwargs: httpx.Response(
+                400,
+                json={"detail": detail},
+                request=httpx.Request("POST", "http://speech/transcribe"),
+            ),
+        )
+        response = c.post(
+            "/api/transcribe",
+            files={"file": ("sample.wav", b"audio", "audio/wav")},
+            data={"language": "en"},
+        )
+        assert response.status_code == 400
+        assert (detail in response.text) is visible

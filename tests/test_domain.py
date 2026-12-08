@@ -281,3 +281,20 @@ def test_observed_marathi_onion_speech_variant_is_normalized():
     )
     assert result["outcome"] == "answer"
     assert "onion" in result["text"]
+
+
+@pytest.mark.parametrize("spelling", ["soyabean", "soybeans", "soyabeans", "soya bean"])
+def test_common_soybean_spellings_match_same_source(spelling):
+    result = answer(
+        f"What is current {spelling} price in Indore?", "en", farmer(), Records()
+    )
+    assert result["outcome"] == "answer"
+    assert "soybean" in result["text"]
+    assert "4850" in result["facts"]
+    assert any("mandi_prices" in source["file"] for source in result["sources"])
+
+
+def test_soybean_alias_does_not_match_unrelated_word():
+    result = answer("What is soyabeanlike price in Indore?", "en", farmer(), Records())
+    assert result["outcome"] == "clarify"
+    assert not result["facts"]

@@ -1,9 +1,9 @@
 """Cloud transcription, voice playback and photo capability service."""
 
 import asyncio
-import csv
 import io
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -105,26 +105,6 @@ def transcript_script_ok(text, language):
     )
 
 
-@lru_cache(maxsize=6)
-def speech_vocabulary(language):
-    path = (
-        Path(
-            os.getenv(
-                "DATA_DIR",
-                Path(__file__).resolve().parents[1] / "data/kisanvaani-data-pack",
-            )
-        )
-        / "structured/glossary.csv"
-    )
-    with path.open(encoding="utf-8-sig") as stream:
-        terms = [
-            row["term"]
-            for row in csv.DictReader(stream)
-            if row["language"] == ("hi" if language == "hi-en" else language)
-        ]
-    return " ".join(terms)[:1000]
-
-
 @lru_cache(maxsize=1)
 def vision_model():
     import onnxruntime as ort
@@ -219,6 +199,25 @@ async def transcribe(file: UploadFile = File(...), language: str = Form("en")):
                 duration = wav.getnframes() / wav.getframerate()
                 if duration > 60 or duration <= 0:
                     raise HTTPException(400, "Keep recordings within one minute")
+                samples = (
+                    np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2").astype(
+                        np.float32
+                    )
+                    / 32768.0
+                )
+                # Reject effectively silent microphone captures before Whisper can
+                # hallucinate a transcript. This is an energy check, not local STT.
+                rms = float(np.sqrt(np.mean(samples * samples)))
+                if rms < 0.0003:
+                    logging.getLogger(__name__).warning(
+                        "Transcription rejected: near-silence duration=%.2fs rms=%.6f",
+                        duration,
+                        rms,
+                    )
+                    raise HTTPException(
+                        400,
+                        "No audible speech detected. Check your microphone and record again.",
+                    )
 
             async with httpx.AsyncClient(timeout=30, follow_redirects=False) as client:
                 response = await client.post(
@@ -230,7 +229,6 @@ async def transcribe(file: UploadFile = File(...), language: str = Form("en")):
                         "language": "hi" if language == "hi-en" else language,
                         "response_format": "json",
                         "temperature": "0",
-                        "prompt": speech_vocabulary(language),
                     },
                 )
             if response.status_code == 429:

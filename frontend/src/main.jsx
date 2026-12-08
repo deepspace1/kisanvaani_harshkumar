@@ -292,6 +292,11 @@ function App() {
     [pending, setPending] = useState(false),
     [error, setError] = useState(""),
     [recording, setRecording] = useState(false),
+    [microphones, setMicrophones] = useState([]),
+    [microphoneId, setMicrophoneId] = useState(""),
+    [microphoneName, setMicrophoneName] = useState(""),
+    [inputLevel, setInputLevel] = useState(0),
+    [recordingUrl, setRecordingUrl] = useState(""),
     [audioBusy, setAudioBusy] = useState(""),
     [playing, setPlaying] = useState(""),
     [view, setView] = useState("assistant"),
@@ -310,10 +315,12 @@ function App() {
     recorder = useRef(null),
     stream = useRef(null),
     recordTimer = useRef(null),
+    inputMeter = useRef(null),
     audio = useRef(null),
     file = useRef(null),
     composer = useRef(null),
     bottom = useRef(null),
+    chatScroll = useRef(null),
     requestKey = useRef(null);
   const t = COPY[language] || COPY.en;
   function stopAudio() {
@@ -324,8 +331,72 @@ function App() {
     }
     setPlaying("");
   }
+  function stopInputMeter() {
+    if (inputMeter.current) {
+      clearInterval(inputMeter.current.timer);
+      inputMeter.current.source.disconnect();
+      inputMeter.current.context.close().catch(() => {});
+      inputMeter.current = null;
+    }
+    setInputLevel(0);
+  }
+  async function refreshMicrophones(requestPermission = false) {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    let permissionStream;
+    try {
+      if (requestPermission)
+        permissionStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+        });
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      setMicrophones(devices.filter((device) => device.kind === "audioinput"));
+    } catch (error) {
+      if (requestPermission)
+        setError(`Cannot access microphone: ${error.message}`);
+    } finally {
+      permissionStream?.getTracks().forEach((track) => track.stop());
+    }
+  }
+  function startInputMeter(capture) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+      const context = new AudioContextClass();
+      context.resume().catch(() => {});
+      const source = context.createMediaStreamSource(capture);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      const timer = setInterval(() => {
+        analyser.getFloatTimeDomainData(samples);
+        const rms = Math.sqrt(
+          samples.reduce((sum, value) => sum + value * value, 0) /
+            samples.length,
+        );
+        setInputLevel(Math.min(100, Math.round(rms * 1200)));
+      }, 100);
+      inputMeter.current = { context, source, timer };
+    } catch {
+      // Recording still works in browsers without Web Audio monitoring.
+    }
+  }
+  useEffect(() => {
+    refreshMicrophones();
+    const media = navigator.mediaDevices;
+    const refresh = () => refreshMicrophones();
+    media?.addEventListener?.("devicechange", refresh);
+    return () => media?.removeEventListener?.("devicechange", refresh);
+  }, []);
+  useEffect(
+    () => () => {
+      if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+    },
+    [recordingUrl],
+  );
   function stopRecording() {
     clearTimeout(recordTimer.current);
+    stopInputMeter();
     if (recorder.current?.state === "recording") recorder.current.stop();
     stream.current?.getTracks().forEach((track) => track.stop());
     setRecording(false);
@@ -406,11 +477,12 @@ function App() {
     document.documentElement.lang = language === "hi-en" ? "hi" : language;
   }, [language]);
   useEffect(() => {
-    bottom.current?.scrollIntoView({
+    const container = chatScroll.current;
+    container?.scrollTo({
+      top: container.scrollHeight,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth",
-      block: "nearest",
     });
   }, [messages, pending]);
   async function loadHistory() {
@@ -438,6 +510,7 @@ function App() {
       epoch.current++;
       stopAudio();
       stopRecording();
+      setRecordingUrl("");
       setPrincipal(data.principal || data);
       setMessages([]);
       setLoginOpen(false);
@@ -458,6 +531,7 @@ function App() {
     setTickets([]);
     setPending(false);
     setAudioBusy("");
+    setRecordingUrl("");
     setPrincipal(null);
     setSourceMessage(null);
     setAdminStatus(null);
@@ -477,6 +551,7 @@ function App() {
     stopAudio();
     setPending(false);
     setAudioBusy("");
+    setRecordingUrl("");
     setLanguage(value);
   }
   async function send(event) {
@@ -546,21 +621,40 @@ function App() {
     setError("");
     const current = epoch.current;
     try {
+      setRecordingUrl("");
       stream.current = await navigator.mediaDevices.getUserMedia({
-        audio: true,
+        audio: {
+          channelCount: { ideal: 1 },
+          ...(microphoneId ? { deviceId: { exact: microphoneId } } : {}),
+        },
       });
       if (current !== epoch.current) {
         stream.current.getTracks().forEach((track) => track.stop());
         return;
       }
+      setMicrophoneName(
+        stream.current.getAudioTracks()[0]?.label ||
+          "System default microphone",
+      );
+      refreshMicrophones();
+      startInputMeter(stream.current);
       const chunks = [];
-      const rec = new MediaRecorder(stream.current);
+      const preferredType = [
+        "audio/webm;codecs=opus",
+        "audio/mp4",
+        "audio/webm",
+      ].find((type) => MediaRecorder.isTypeSupported(type));
+      const rec = new MediaRecorder(
+        stream.current,
+        preferredType ? { mimeType: preferredType } : {},
+      );
       recorder.current = rec;
       rec.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data);
       };
       rec.onstop = async () => {
         setRecording(false);
+        stopInputMeter();
         stream.current?.getTracks().forEach((track) => track.stop());
         if (current !== epoch.current) return;
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
@@ -570,9 +664,14 @@ function App() {
           );
           return;
         }
+        setRecordingUrl(URL.createObjectURL(blob));
         setAudioBusy("transcribe");
         const form = new FormData();
-        form.append("file", blob, "question.webm");
+        form.append(
+          "file",
+          blob,
+          blob.type.includes("mp4") ? "question.mp4" : "question.webm",
+        );
         form.append("language", language);
         try {
           const data = await api("/transcribe", { method: "POST", body: form });
@@ -949,7 +1048,7 @@ function App() {
             </button>
           )}
         </div>
-        <main className="content">
+        <main className={"content content-" + view}>
           <div className="page-heading">
             <span className="eyebrow">
               <span className="small-sun" /> {t.today}
@@ -969,183 +1068,315 @@ function App() {
           )}
           {view === "assistant" ? (
             <div className="dashboard-grid">
-              <section className="conversation-area">
-                <div className="welcome">
-                  <h1>
-                    {t.greet}
-                    <br />
-                    <em>{t.title}</em>
-                  </h1>
-                  <p>{t.intro}</p>
+              <section
+                className="conversation-area"
+                aria-label="Conversation workspace"
+              >
+                <div className="conversation-tools">
+                  <span>
+                    <MessageSquare size={15} /> {t.chat}
+                  </span>
+                  <button
+                    onClick={() => {
+                      epoch.current++;
+                      stopRecording();
+                      stopAudio();
+                      setPending(false);
+                      setAudioBusy("");
+                      setMessages([]);
+                      setSourceMessage(null);
+                      setDraft("");
+                      setRecordingUrl("");
+                      setError("");
+                    }}
+                  >
+                    {t.newchat}
+                    <ArrowUpRight size={14} />
+                  </button>
                 </div>
-                {messages.length === 0 ? (
-                  <>
-                    <div
-                      className={
-                        "voice-card " + (recording ? "is-recording" : "")
-                      }
-                    >
-                      <div className="field-contours" aria-hidden="true">
-                        <i />
-                        <i />
-                        <i />
-                        <i />
-                        <i />
-                      </div>
-                      <span className="voice-kicker">KISANVAANI VOICE</span>
-                      <button
-                        className="mic-button"
-                        onClick={record}
-                        disabled={pending || Boolean(audioBusy)}
-                        aria-label={recording ? t.stop : t.speak}
+                <div
+                  className="chat-scroll"
+                  ref={chatScroll}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Conversation history"
+                >
+                  {messages.length === 0 && (
+                    <div className="welcome">
+                      <h1>
+                        {t.greet}
+                        <br />
+                        <em>{t.title}</em>
+                      </h1>
+                      <p>{t.intro}</p>
+                    </div>
+                  )}
+                  {messages.length === 0 ? (
+                    <>
+                      <div
+                        className={
+                          "voice-card " + (recording ? "is-recording" : "")
+                        }
                       >
-                        {recording ? (
-                          <Square size={27} />
-                        ) : audioBusy === "transcribe" ? (
-                          <LoaderCircle className="spin" size={29} />
-                        ) : (
-                          <Mic size={32} strokeWidth={1.7} />
-                        )}
-                      </button>
-                      <h2>
-                        {recording
-                          ? t.stop
-                          : audioBusy === "transcribe"
-                            ? t.loading
-                            : t.speak}
-                      </h2>
-                      <p>
-                        {recording
-                          ? "● Recording · up to 60 seconds"
-                          : t.record}
-                      </p>
-                      <div className="voice-languages">
-                        हिन्दी <span>·</span> मराठी <span>·</span> తెలుగు{" "}
-                        <span>·</span> தமிழ் <span>·</span> English
-                      </div>
-                    </div>
-                    <div className="suggestion-heading">
-                      <h2>{t.next}</h2>
-                      <span>Start with a question</span>
-                    </div>
-                    <div className="suggestions">
-                      {[TrendingUp, Package, Sun, Leaf].map((Icon, index) => (
-                        <button
-                          key={index}
-                          className="suggestion"
-                          onClick={() => {
-                            setDraft(t.question[index]);
-                            composer.current?.focus();
-                          }}
-                        >
-                          <span className={"suggestion-icon icon-" + index}>
-                            <Icon size={21} />
-                          </span>
-                          <span>
-                            <strong>
-                              {[t.market, t.order, t.weather, t.crop][index]}
-                            </strong>
-                            <small>{t.question[index]}</small>
-                          </span>
-                          <ArrowUpRight className="tile-arrow" size={16} />
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <div className="messages">
-                    <div className="conversation-tools">
-                      <span>
-                        <MessageSquare size={15} /> {t.chat}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setMessages([]);
-                          setSourceMessage(null);
-                          stopAudio();
-                        }}
-                      >
-                        {t.newchat}
-                        <ArrowUpRight size={14} />
-                      </button>
-                    </div>
-                    {messages.map((message, index) => (
-                      <article
-                        className="message-group"
-                        key={message.id || index}
-                      >
-                        <div className="question-bubble">
-                          <span className="question-label">
-                            {principal?.id || "You"}
-                          </span>
-                          {message.question}
+                        <div className="field-contours" aria-hidden="true">
+                          <i />
+                          <i />
+                          <i />
+                          <i />
+                          <i />
                         </div>
-                        <div className="answer-card">
-                          <div className="answer-author">
-                            <span className="mini-brand">
-                              <Sprout size={17} />
+                        <span className="voice-kicker">KISANVAANI VOICE</span>
+                        <button
+                          className="mic-button"
+                          onClick={record}
+                          disabled={pending || Boolean(audioBusy)}
+                          aria-label={recording ? t.stop : t.speak}
+                        >
+                          {recording ? (
+                            <Square size={27} />
+                          ) : audioBusy === "transcribe" ? (
+                            <LoaderCircle className="spin" size={29} />
+                          ) : (
+                            <Mic size={32} strokeWidth={1.7} />
+                          )}
+                        </button>
+                        <h2>
+                          {recording
+                            ? t.stop
+                            : audioBusy === "transcribe"
+                              ? t.loading
+                              : t.speak}
+                        </h2>
+                        <p>
+                          {recording
+                            ? "● Recording · up to 60 seconds"
+                            : t.record}
+                        </p>
+                        <div className="voice-languages">
+                          हिन्दी <span>·</span> मराठी <span>·</span> తెలుగు{" "}
+                          <span>·</span> தமிழ் <span>·</span> English
+                        </div>
+                      </div>
+                      <div className="suggestion-heading">
+                        <h2>{t.next}</h2>
+                        <span>Start with a question</span>
+                      </div>
+                      <div className="suggestions">
+                        {[TrendingUp, Package, Sun, Leaf].map((Icon, index) => (
+                          <button
+                            key={index}
+                            className="suggestion"
+                            onClick={() => {
+                              setDraft(t.question[index]);
+                              composer.current?.focus();
+                            }}
+                          >
+                            <span className={"suggestion-icon icon-" + index}>
+                              <Icon size={21} />
                             </span>
-                            <strong>KisanVaani</strong>
-                            <span
-                              className={"outcome outcome-" + message.outcome}
-                            >
-                              {(message.outcome || "answer").replaceAll(
-                                "_",
-                                " ",
-                              )}
+                            <span>
+                              <strong>
+                                {[t.market, t.order, t.weather, t.crop][index]}
+                              </strong>
+                              <small>{t.question[index]}</small>
                             </span>
+                            <ArrowUpRight className="tile-arrow" size={16} />
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="messages">
+                      {messages.map((message, index) => (
+                        <article
+                          className="message-group"
+                          key={message.id || index}
+                        >
+                          <div className="question-bubble">
+                            <span className="question-label">
+                              {principal?.id || "You"}
+                            </span>
+                            {message.question}
                           </div>
-                          <p className="answer-text">{message.text}</p>
-                          {message.ticket_id && (
-                            <div className="ticket-notice">
-                              <Headphones size={16} />
-                              <span>Expert request · {message.ticket_id}</span>
-                              <button onClick={() => openView("tickets")}>
-                                <ArrowUpRight size={16} />
+                          <div className="answer-card">
+                            <div className="answer-author">
+                              <span className="mini-brand">
+                                <Sprout size={17} />
+                              </span>
+                              <strong>KisanVaani</strong>
+                              <span
+                                className={"outcome outcome-" + message.outcome}
+                              >
+                                {(message.outcome || "answer").replaceAll(
+                                  "_",
+                                  " ",
+                                )}
+                              </span>
+                            </div>
+                            <p className="answer-text">{message.text}</p>
+                            {message.ticket_id && (
+                              <div className="ticket-notice">
+                                <Headphones size={16} />
+                                <span>
+                                  Expert request · {message.ticket_id}
+                                </span>
+                                <button onClick={() => openView("tickets")}>
+                                  <ArrowUpRight size={16} />
+                                </button>
+                              </div>
+                            )}
+                            <div className="answer-footer">
+                              <button
+                                onClick={() => speak(message)}
+                                disabled={!message.id || Boolean(audioBusy)}
+                              >
+                                {audioBusy === message.id ? (
+                                  <LoaderCircle size={15} className="spin" />
+                                ) : playing === message.id ? (
+                                  <Square size={15} />
+                                ) : (
+                                  <Volume2 size={15} />
+                                )}{" "}
+                                {playing === message.id ? t.stop : t.listen}
+                              </button>
+                              <button onClick={() => setSourceMessage(message)}>
+                                <BookOpen size={14} />
+                                {message.sources?.length || 0} sources
                               </button>
                             </div>
-                          )}
-                          <div className="answer-footer">
-                            <button
-                              onClick={() => speak(message)}
-                              disabled={!message.id || Boolean(audioBusy)}
-                            >
-                              {audioBusy === message.id ? (
-                                <LoaderCircle size={15} className="spin" />
-                              ) : playing === message.id ? (
-                                <Square size={15} />
-                              ) : (
-                                <Volume2 size={15} />
-                              )}{" "}
-                              {playing === message.id ? t.stop : t.listen}
-                            </button>
-                            <button onClick={() => setSourceMessage(message)}>
-                              <BookOpen size={14} />
-                              {message.sources?.length || 0} sources
-                            </button>
+                            {message.sources?.length > 0 && (
+                              <div className="message-evidence">
+                                <div className="inline-sources">
+                                  {message.sources
+                                    .slice(0, 3)
+                                    .map((source, i) => (
+                                      <span key={i}>
+                                        {source.title || source.file}
+                                      </span>
+                                    ))}
+                                </div>
+                                <details className="mobile-source-details">
+                                  <summary>View source details</summary>
+                                  {message.sources.map((source, i) => (
+                                    <p key={i}>
+                                      <strong>
+                                        {source.title || source.file}
+                                      </strong>
+                                      <br />
+                                      {source.file}
+                                      {source.locator && (
+                                        <>
+                                          <br />
+                                          {source.locator}
+                                        </>
+                                      )}
+                                      {source.date && (
+                                        <>
+                                          <br />
+                                          {source.date}
+                                        </>
+                                      )}
+                                    </p>
+                                  ))}
+                                </details>
+                              </div>
+                            )}
                           </div>
-                          {message.sources?.length > 0 && (
-                            <div className="inline-sources">
-                              {message.sources.slice(0, 3).map((source, i) => (
-                                <span key={i}>
-                                  {source.title || source.file}
-                                </span>
-                              ))}
-                            </div>
-                          )}
+                        </article>
+                      ))}
+                      {pending && (
+                        <div className="pending-message" role="status">
+                          <LoaderCircle size={18} className="spin" />
+                          {t.loading}
                         </div>
-                      </article>
-                    ))}
-                    {pending && (
-                      <div className="pending-message" role="status">
-                        <LoaderCircle size={18} className="spin" />
-                        {t.loading}
-                      </div>
-                    )}
-                    <div ref={bottom} />
-                  </div>
-                )}
+                      )}
+                      <div ref={bottom} />
+                    </div>
+                  )}
+                </div>
                 <form className="composer" onSubmit={send}>
+                  <details className="microphone-settings">
+                    <summary>
+                      <Mic size={14} /> Microphone settings{" "}
+                      {recording && (
+                        <meter
+                          min="0"
+                          max="100"
+                          value={inputLevel}
+                          aria-label="Live microphone level"
+                        />
+                      )}
+                    </summary>
+                    <div className="microphone-tools">
+                      <label>
+                        Microphone
+                        <select
+                          aria-label="Microphone input"
+                          value={microphoneId}
+                          disabled={recording || Boolean(audioBusy)}
+                          onChange={(event) => {
+                            setMicrophoneId(event.target.value);
+                            setMicrophoneName("");
+                          }}
+                        >
+                          <option value="">System default microphone</option>
+                          {microphones
+                            .filter(
+                              (device) =>
+                                device.deviceId &&
+                                device.deviceId !== "default",
+                            )
+                            .map((device, index) => (
+                              <option
+                                key={device.deviceId}
+                                value={device.deviceId}
+                              >
+                                {device.label || `Microphone ${index + 1}`}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="microphone-refresh"
+                        disabled={recording || Boolean(audioBusy)}
+                        onClick={() => refreshMicrophones(true)}
+                      >
+                        Refresh inputs
+                      </button>
+                      {recording && (
+                        <div className="microphone-level">
+                          <meter
+                            min="0"
+                            max="100"
+                            value={inputLevel}
+                            aria-label="Microphone input level"
+                          />
+                          <span>
+                            {inputLevel > 0
+                              ? "Sound detected"
+                              : "No input yet — check your microphone"}
+                          </span>
+                        </div>
+                      )}
+                      {microphoneName && <small>Input: {microphoneName}</small>}
+                      {recordingUrl && (
+                        <div className="recording-preview">
+                          <span>Listen to your recording</span>
+                          <audio
+                            controls
+                            src={recordingUrl}
+                            aria-label="Your last microphone recording"
+                          />
+                          <small>
+                            If you cannot hear your voice, select another
+                            microphone and record again. The preview stays in
+                            this tab.
+                          </small>
+                        </div>
+                      )}
+                    </div>
+                  </details>
                   {principal?.role === "field_officer" && (
                     <label className="target-label">
                       Farmer record{" "}
