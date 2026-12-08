@@ -494,6 +494,18 @@ def create_app(auth=None, store=None, answer_fn=None):
             **kwargs,
         )
         if r.status_code >= 400:
+            if path == "/transcribe":
+                detail = {
+                    400: "Speech was not clear or the recording was invalid. Check your selected language and record again.",
+                    429: "Cloud transcription limit reached. Wait and retry or type your question.",
+                    503: "Cloud transcription unavailable. Check the server Groq key and connection, or type your question.",
+                }.get(
+                    r.status_code,
+                    "Cloud transcription unavailable. Try again or type your question.",
+                )
+                raise HTTPException(
+                    r.status_code if r.status_code < 500 else 503, detail
+                )
             raise HTTPException(
                 r.status_code if r.status_code < 500 else 503,
                 "Speech/photo service unavailable. Use text or retry.",

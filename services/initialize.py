@@ -15,10 +15,9 @@ def main():
         raise RuntimeError(
             "Embedding initialization failed: " + str(store.knowledge_status)
         )
-    print("Warming speech and photo models...", flush=True)
-    from services.speech import vision_model, whisper
+    print("Warming photo model; transcription uses the Groq cloud API...", flush=True)
+    from services.speech import vision_model
 
-    whisper()
     vision_model()
     from services.providers import LanguageModel
 
@@ -28,7 +27,10 @@ def main():
         f"Groq language model: {model.model}; configuration: {state}. No local LLM.",
         flush=True,
     )
-    print("Speech, photo and embedding models and source data initialized.", flush=True)
+    print(
+        "Photo and embedding models and source data initialized. Cloud speech needs GROQ_API_KEY.",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

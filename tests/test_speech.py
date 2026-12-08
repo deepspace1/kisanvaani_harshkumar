@@ -21,11 +21,16 @@ def test_invalid_photo():
         image_quality(b"not an image")
 
 
-def test_transcription_passes_decoded_pcm_to_model(monkeypatch):
+@pytest.mark.parametrize(
+    "streaming_webm, language", [(False, "en"), (True, "en"), (True, "hi-en")]
+)
+def test_transcription_sends_decoded_audio_to_groq(
+    monkeypatch, streaming_webm, language
+):
     import io
     import wave
-    from types import SimpleNamespace
 
+    import httpx
     import numpy as np
     from fastapi.testclient import TestClient
 
@@ -39,24 +44,65 @@ def test_transcription_passes_decoded_pcm_to_model(monkeypatch):
         wav.setframerate(16000)
         wav.writeframes(np.zeros(16000, dtype=np.int16).tobytes())
 
-    class Model:
-        def transcribe(self, audio, **kwargs):
-            assert isinstance(audio, np.ndarray), (
-                "Pass normalized PCM instead of incompatible PyAV file decoding"
-            )
-            assert audio.dtype == np.float32
-            return iter([SimpleNamespace(text="A test question")]), None
+    data = buffer.getvalue()
+    if streaming_webm:
+        import subprocess
 
-    monkeypatch.setattr(speech, "whisper", lambda: Model())
+        # MediaRecorder WebM commonly omits the optional container duration.
+        data = subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                "pipe:0",
+                "-c:a",
+                "libopus",
+                "-f",
+                "webm",
+                "-live",
+                "1",
+                "pipe:1",
+            ],
+            input=data,
+            capture_output=True,
+            check=True,
+        ).stdout
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
+    monkeypatch.setenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")
+    real_client = httpx.AsyncClient
+
+    def provider(request):
+        assert str(request.url) == "https://api.groq.com/openai/v1/audio/transcriptions"
+        assert request.headers["Authorization"] == "Bearer test-groq-key"
+        body = request.content
+        assert b"RIFF" in body and b"WAVE" in body
+        assert b"whisper-large-v3-turbo" in body
+        assert (b"\r\n\r\nhi\r\n" if language == "hi-en" else b"\r\n\r\nen\r\n") in body
+        return httpx.Response(200, json={"text": "A test question"})
+
+    monkeypatch.setattr(
+        speech.httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(provider), **kwargs),
+    )
     client = TestClient(speech.app)
     r = client.post(
         "/transcribe",
         headers={"X-Internal-Token": internal_token()},
-        files={"file": ("test.wav", buffer.getvalue(), "audio/wav")},
-        data={"language": "en"},
+        files={
+            "file": (
+                "question.webm" if streaming_webm else "test.wav",
+                data,
+                "audio/webm" if streaming_webm else "audio/wav",
+            )
+        },
+        data={"language": language},
     )
     assert r.status_code == 200, r.text
     assert r.json()["text"] == "A test question"
+    assert r.json()["model"] == "groq/whisper-large-v3-turbo"
 
 
 def test_regional_transcript_script_validation():
@@ -74,3 +120,96 @@ def test_repetitive_recognition_is_not_a_valid_transcript():
     from services.speech import transcript_script_ok
 
     assert not transcript_script_ok("స్త్లు " * 12, "te")
+
+
+@pytest.mark.parametrize("seconds", [0, 61])
+def test_transcription_rejects_empty_or_overlong_decoded_audio(monkeypatch, seconds):
+    import io
+    import wave
+
+    import numpy as np
+    from fastapi.testclient import TestClient
+
+    from services import speech
+    from services.security import internal_token
+
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(np.zeros(16000 * seconds, dtype=np.int16).tobytes())
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
+
+    def unexpected_cloud_call(**kwargs):
+        pytest.fail("Invalid duration must be rejected before cloud inference")
+
+    monkeypatch.setattr(speech.httpx, "AsyncClient", unexpected_cloud_call)
+    response = TestClient(speech.app).post(
+        "/transcribe",
+        headers={"X-Internal-Token": internal_token()},
+        files={"file": ("question.wav", buffer.getvalue(), "audio/wav")},
+        data={"language": "en"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Keep recordings within one minute"
+
+
+@pytest.mark.parametrize(
+    "status, expected", [(401, 503), (403, 503), (429, 429), (500, 503)]
+)
+def test_cloud_transcription_errors_do_not_expose_secrets(
+    monkeypatch, status, expected
+):
+    import httpx
+    from fastapi.testclient import TestClient
+
+    from services import speech
+    from services.security import internal_token
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-secret-key")
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        speech.httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    status, json={"error": "provider message test-secret-key"}
+                )
+            ),
+            **kwargs,
+        ),
+    )
+    response = TestClient(speech.app).post(
+        "/transcribe",
+        headers={"X-Internal-Token": internal_token()},
+        files={
+            "file": (
+                "sample.wav",
+                Path("evaluation/audio/en-question.wav").read_bytes(),
+                "audio/wav",
+            )
+        },
+        data={"language": "en"},
+    )
+    assert response.status_code == expected
+    assert "test-secret-key" not in response.text
+
+
+def test_cloud_transcription_requires_server_key(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from services import speech
+    from services.security import internal_token
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    response = TestClient(speech.app).post(
+        "/transcribe",
+        headers={"X-Internal-Token": internal_token()},
+        files={"file": ("sample.webm", b"audio", "audio/webm")},
+        data={"language": "en"},
+    )
+    assert response.status_code == 503
+    assert "GROQ_API_KEY" in response.json()["detail"]

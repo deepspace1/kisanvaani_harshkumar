@@ -1,0 +1,55 @@
+{
+  "synthetic_audio_only": true,
+  "results": [
+    {
+      "language": "en",
+      "status": 200,
+      "seconds": 1.03,
+      "response": {
+        "text": "What is the soybean price in Indoor Today?",
+        "language": "en",
+        "model": "groq/whisper-large-v3-turbo"
+      }
+    },
+    {
+      "language": "hi",
+      "status": 200,
+      "seconds": 0.7,
+      "response": {
+        "text": "इंदर मंडी में आज सोयाबीन का भाव क्या है?",
+        "language": "hi",
+        "model": "groq/whisper-large-v3-turbo"
+      }
+    },
+    {
+      "language": "mr",
+      "status": 200,
+      "seconds": 0.69,
+      "response": {
+        "text": "लासलगाव बाजारात आज कांद्याला काई भावा है।",
+        "language": "mr",
+        "model": "groq/whisper-large-v3-turbo"
+      }
+    },
+    {
+      "language": "te",
+      "status": 200,
+      "seconds": 0.66,
+      "response": {
+        "text": "వరంగలు మార్కట్లో ఈరోజు పత్తి ధరయన్తా",
+        "language": "te",
+        "model": "groq/whisper-large-v3-turbo"
+      }
+    },
+    {
+      "language": "ta",
+      "status": 200,
+      "seconds": 0.72,
+      "response": {
+        "text": "தன்சாவோர் சந்தையில் இந்து நெல் விலை என்ன?",
+        "language": "ta",
+        "model": "groq/whisper-large-v3-turbo"
+      }
+    }
+  ]
+}

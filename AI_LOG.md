@@ -29,3 +29,7 @@ The final evaluation questions were not imported into runtime retrieval, failure
 - Submission preparation keeps the required AI disclosure and measured limitations. A clean source export is provided for owner-controlled commits; no Git history was deleted/backdated and no commits were created for that request.
 
 - An additional generated Hindi-English audio sample misrecognized the crop and produced clarification. It is recorded as a limitation, not a passing mixed-speech answer; typed mixed-language evaluation remains separate.
+
+- Speech debugging reproduced rejection of streaming WebM recordings with no container duration. The service now measures decoded PCM duration with bounded decoding. A regression test failed before the fix and passed after; the running authenticated API successfully transcribed the same streaming sample. This does not establish microphone or native-speaker accuracy.
+
+- At the owner's request, replaced local Faster-Whisper with Groq cloud `whisper-large-v3-turbo`, removed its dependency and startup download, and preserved bounded audio decoding. The server uses the existing private Groq key. All 89 automated tests passed; live authenticated streaming-WebM samples returned transcripts in English, Hindi, Marathi, Telugu and Tamil in 0.66–1.03 seconds. These generated samples do not establish native-speaker accuracy. Evidence: `evaluation/verification/cloud-stt-check.json`. No commit or push was performed.

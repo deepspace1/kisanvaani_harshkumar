@@ -14,7 +14,7 @@ From a fresh clone, copy `.env.example` to `.env` and set `GROQ_API_KEY` private
 bash scripts/start.sh
 ```
 
-Open **http://localhost:8080**. The script builds the services and loads `data/kisanvaani-data-pack/`. Initial OCR/model downloads may take several minutes. Without a Groq key, sourced deterministic text remains available and model status reports missing credentials.
+Open **http://localhost:8080**. The script builds the services and loads `data/kisanvaani-data-pack/`. Initial OCR/model downloads may take several minutes. Without a Groq key, sourced deterministic text remains available and model status reports missing credentials. Cloud transcription requires a valid key.
 
 ```bash
 docker compose logs -f initialize  # first-run progress; successful completion exits0
@@ -51,6 +51,7 @@ flowchart TD
   K --> V["PostgreSQL pgvector: document passages"]
   A --> L["Groq API: candidate composition"]
   G --> S["Speech/photo service"]
+  S --> STT["Groq API: cloud transcription"]
   G --> State["SQLite WAL: sessions, messages and expert tickets"]
 ```
 
@@ -66,12 +67,12 @@ Numeric responses use structured evidence. The final gate checks unsupported num
 |---|---|---|
 | LLM | Groq `openai/gpt-oss-20b` | Hosted API with bounded calls; no local LLM connection. Configure `GROQ_API_KEY` and optionally `GROQ_MODEL` |
 | Embeddings | Quantized multilingual MiniLM, FastEmbed/ONNX,384 dimensions | Local cross-language retrieval; deployment queries use pgvector |
-| Speech recognition | Faster-Whisper small, CPU int8 | Multilingual input; transcripts need review and quality checks |
+| Speech recognition | Groq `whisper-large-v3-turbo` cloud API | Uses `GROQ_API_KEY`; free-plan quotas apply; no local transcription model |
 | Speech synthesis | Edge voices, same-language eSpeak fallback | Clearer network voice with an offline fallback |
 | Photo processing | Brightness/sharpness checks and quantized ResNet18 | Generic object classification, not validated crop-disease diagnosis; uncertainty escalates |
 | OCR | Tesseract | Reads the scanned historical subsidy circular |
 
-Groq calls require an eligible account/model; see [Groq's model documentation](https://console.groq.com/docs/models). Keys remain in ignored `.env`. Local speech, image and embedding processing are separate from the hosted language model.
+Groq calls require an eligible account/model; see [Groq's model documentation](https://console.groq.com/docs/models). Keys remain in ignored `.env`. Microphone recordings are sent to Groq for transcription. Image and embedding processing remain local. Groq offers a rate-limited free plan; see [current limits](https://console.groq.com/docs/rate-limits).
 
 ### Data decisions
 
@@ -93,7 +94,7 @@ npm --prefix frontend run build
 .venv/bin/python -m evaluation.run --baseline
 ```
 
-The recorded regression run passed **79 tests**, with zero skips and one TestClient deprecation warning. [Test output](evaluation/verification/test-results.txt) and [Groq application check](evaluation/verification/groq-app-check.json) are retained as execution evidence. Results are dated runs, not guarantees for every environment.
+The earlier recorded regression run passed **79 tests**, with zero skips and one TestClient deprecation warning. [Test output](evaluation/verification/test-results.txt) and [Groq application check](evaluation/verification/groq-app-check.json) are retained as execution evidence. Results are dated runs, not guarantees for every environment. The cloud-transcription migration passed **89 tests**; [live cloud speech checks](evaluation/verification/cloud-stt-check.json) returned transcripts for five generated language samples.
 
 [EVALUATION.md](EVALUATION.md) contains results by language/domain and per case:54 total,53 executed, one missing-image case unverified, zero execution errors and47 passing every literal machine check. That is not a semantic accuracy score. Evaluation expectations are never ingested into runtime retrieval.
 

@@ -9,4 +9,4 @@ if ! rg -q '^POSTGRES_PASSWORD=' .env 2>/dev/null && ! grep -q '^POSTGRES_PASSWO
   printf '\nPOSTGRES_PASSWORD=%s\n' "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')" >> .env
 fi
 docker compose up --build -d
-printf '\nKisanVaani: http://localhost:%s\nFirst startup downloads speech, embedding and photo models. The language model uses Groq.\nCheck readiness: docker compose logs -f initialize\n' "$(awk -F= '$1=="APP_PORT" && $2 ~ /^[0-9]+$/ {port=$2} END {print port ? port : 8080}' .env)"
+printf '\nKisanVaani: http://localhost:%s\nFirst startup downloads embedding and photo models. Transcription and the language model use Groq.\nCheck readiness: docker compose logs -f initialize\n' "$(awk -F= '$1=="APP_PORT" && $2 ~ /^[0-9]+$/ {port=$2} END {print port ? port : 8080}' .env)"

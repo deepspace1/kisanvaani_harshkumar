@@ -1,4 +1,4 @@
-"""Local speech and photo capability service. No browser-provided advice is spoken."""
+"""Cloud transcription, voice playback and photo capability service."""
 
 import asyncio
 import csv
@@ -8,12 +8,12 @@ import os
 import shutil
 import subprocess
 import tempfile
-import threading
 import wave
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
+import httpx
 import numpy as np
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -27,7 +27,6 @@ app = FastAPI(
     title="KisanVaani speech and image service",
     dependencies=[Depends(require_internal)],
 )
-model_lock = threading.Lock()
 LANGS = {"en", "hi", "mr", "te", "ta", "hi-en"}
 VOICES = {
     "en": "en-US-AriaNeural",
@@ -127,19 +126,6 @@ def speech_vocabulary(language):
 
 
 @lru_cache(maxsize=1)
-def whisper():
-    from faster_whisper import WhisperModel
-
-    return WhisperModel(
-        os.getenv("WHISPER_MODEL", "small"),
-        device="cpu",
-        compute_type="int8",
-        cpu_threads=2,
-        download_root=os.getenv("MODEL_CACHE", "models"),
-    )
-
-
-@lru_cache(maxsize=1)
 def vision_model():
     import onnxruntime as ort
     from huggingface_hub import hf_hub_download
@@ -183,7 +169,8 @@ def health():
     return {
         "status": "ok",
         "tts": "local espeak" if shutil.which("espeak-ng") else "unavailable",
-        "stt": "faster-whisper " + os.getenv("WHISPER_MODEL", "small"),
+        "stt": "groq/" + os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo"),
+        "stt_configured": bool(os.getenv("GROQ_API_KEY", "").strip()),
         "photo": "quality checks plus non-diagnostic ResNet; expert handoff",
     }
 
@@ -192,6 +179,11 @@ def health():
 async def transcribe(file: UploadFile = File(...), language: str = Form("en")):
     if language not in LANGS:
         raise HTTPException(400, "Unsupported language")
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(
+            503, "Cloud transcription requires GROQ_API_KEY on the server"
+        )
     data = await file.read(10 * 1024 * 1024 + 1)
     if not data or len(data) > 10 * 1024 * 1024:
         raise HTTPException(413, "Record audio within ten megabytes")
@@ -201,24 +193,6 @@ async def transcribe(file: UploadFile = File(...), language: str = Form("en")):
         source.write_bytes(data)
         target = Path(temp) / "audio.wav"
         try:
-            probe = subprocess.run(
-                [
-                    "ffprobe",
-                    "-v",
-                    "error",
-                    "-show_entries",
-                    "format=duration",
-                    "-of",
-                    "default=noprint_wrappers=1:nokey=1",
-                    str(source),
-                ],
-                capture_output=True,
-                timeout=5,
-                check=True,
-            )
-            duration = float(probe.stdout)
-            if duration > 60 or duration <= 0:
-                raise HTTPException(400, "Keep recordings within one minute")
             subprocess.run(
                 [
                     "ffmpeg",
@@ -226,6 +200,10 @@ async def transcribe(file: UploadFile = File(...), language: str = Form("en")):
                     "error",
                     "-i",
                     str(source),
+                    # Cap decoding so duration-less browser recordings remain bounded.
+                    "-t",
+                    "61",
+                    "-vn",
                     "-ar",
                     "16000",
                     "-ac",
@@ -238,38 +216,48 @@ async def transcribe(file: UploadFile = File(...), language: str = Form("en")):
             )
 
             with wave.open(str(target), "rb") as wav:
-                audio = (
-                    np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2").astype(
-                        np.float32
-                    )
-                    / 32768.0
+                duration = wav.getnframes() / wav.getframerate()
+                if duration > 60 or duration <= 0:
+                    raise HTTPException(400, "Keep recordings within one minute")
+
+            async with httpx.AsyncClient(timeout=30, follow_redirects=False) as client:
+                response = await client.post(
+                    "https://api.groq.com/openai/v1/audio/transcriptions",
+                    headers={"Authorization": "Bearer " + key},
+                    files={"file": ("question.wav", target.read_bytes(), "audio/wav")},
+                    data={
+                        "model": os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo"),
+                        "language": "hi" if language == "hi-en" else language,
+                        "response_format": "json",
+                        "temperature": "0",
+                        "prompt": speech_vocabulary(language),
+                    },
                 )
-
-            def infer():
-                with model_lock:
-                    segments, _info = whisper().transcribe(
-                        audio,
-                        language="hi" if language == "hi-en" else language,
-                        beam_size=3,
-                        temperature=0.0,
-                        max_new_tokens=128,
-                        initial_prompt=speech_vocabulary(language),
-                        condition_on_previous_text=False,
-                        vad_filter=True,
-                    )
-                    return " ".join(s.text.strip() for s in segments).strip()
-
-            text = await asyncio.wait_for(asyncio.to_thread(infer), timeout=35)
+            if response.status_code == 429:
+                raise HTTPException(
+                    429,
+                    "Cloud transcription limit reached; wait and retry or type your question",
+                )
+            if response.status_code in (401, 403):
+                raise HTTPException(
+                    503,
+                    "Cloud transcription key or model access is unavailable; check server configuration",
+                )
+            response.raise_for_status()
+            text = response.json().get("text", "")
+            if not isinstance(text, str):
+                raise ValueError("Invalid transcription response")
+            text = text.strip()
         except HTTPException:
             raise
-        except (subprocess.SubprocessError, ValueError):
+        except (subprocess.SubprocessError, wave.Error):
             raise HTTPException(
                 400, "Audio could not be decoded; try recording again"
             ) from None
         except Exception:
             raise HTTPException(
                 503,
-                "Transcription unavailable; type your question or retry after model download",
+                "Cloud transcription unavailable; check the connection or type your question",
             ) from None
     if not text or not transcript_script_ok(text, language):
         raise HTTPException(
@@ -278,7 +266,7 @@ async def transcribe(file: UploadFile = File(...), language: str = Form("en")):
     return {
         "text": text,
         "language": language,
-        "model": "faster-whisper/" + os.getenv("WHISPER_MODEL", "small"),
+        "model": "groq/" + os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo"),
     }
 
 

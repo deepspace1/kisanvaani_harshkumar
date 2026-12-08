@@ -111,7 +111,7 @@ The PDF states that the supplied 54 cases are sufficient; the README requests la
 
 ## Separate synthetic voice pipeline evidence
 
-The transcript runner above does not grade audio. `evaluation/voice-results-edge.json` records a separate actual Docker gateway run using generated network voices, Whisper small, authenticated chat, and approved-answer audio:
+The transcript runner above does not grade audio. The recorded audio results below are historical local-Whisper baseline runs, not measurements of the current Groq cloud transcription implementation. `evaluation/voice-results-edge.json` records a separate actual Docker gateway run using generated network voices, Whisper small, authenticated chat, and approved-answer audio:
 
 | Language | Observed result |
 |---|---|
@@ -126,3 +126,7 @@ These samples demonstrate an English-plus-three-regional synthetic pipeline base
 ## Submission-preparation mixed-speech check
 
 A separate generated Hindi-English sample (`evaluation/mixed-voice-result.json`) was transcribed incorrectly and returned clarification rather than the intended market answer. Its STT and TTS endpoints completed, but that does **not** count as a successful unedited mixed-speech answer. The supplied mixed-language transcript cases remain separate. Inspect/edit the transcript before sending; real human code-mixed speech accuracy is unverified.
+
+## Current cloud transcription check
+
+The application now uses Groq `whisper-large-v3-turbo`, with no local transcription fallback. `evaluation/verification/cloud-stt-check.json` records five authenticated streaming-WebM requests using generated English, Hindi, Marathi, Telugu and Tamil samples. All returned HTTP 200 in 0.66–1.03 seconds; this verifies integration, not transcript accuracy. Place names and some words were still misrecognized. All 89 automated tests passed with one TestClient dependency warning. Native-speaker review remains unverified.

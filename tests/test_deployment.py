@@ -33,3 +33,10 @@ def test_no_local_llm_service_or_startup_download():
     init = Path("services/initialize.py").read_text()
     assert "/api/pull" not in init
     assert "/api/tags" not in init
+
+
+def test_transcription_uses_cloud_without_local_whisper_dependency():
+    assert "GROQ_STT_MODEL" in Path("compose.yaml").read_text()
+    assert "faster-whisper" not in Path("requirements.lock").read_text()
+    assert "faster_whisper" not in Path("services/speech.py").read_text()
+    assert "whisper()" not in Path("services/initialize.py").read_text()
