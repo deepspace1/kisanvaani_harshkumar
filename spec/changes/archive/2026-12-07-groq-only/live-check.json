@@ -1,0 +1,7 @@
+{
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "status": "completed",
+  "test": "live bounded completion preserving sourced test value",
+  "returned_text": "The test record has 120 units."
+}

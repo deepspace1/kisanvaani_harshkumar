@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+frontend/node_modules/
+frontend/dist/
+*.db
+*.db-*
+models/
+runtime/
+*.tfstate*
+.terraform/

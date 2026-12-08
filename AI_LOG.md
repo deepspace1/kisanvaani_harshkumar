@@ -1,0 +1,31 @@
+# AI assistance log
+
+AI coding assistance was used for this project, as permitted by the assignment. The log records the main implementation tasks, checks and corrections. It does not claim that the code was written without assistance or that unperformed reviews occurred.
+
+| Task | Assistance used | Validation / correction |
+|---|---|---|
+| Requirements and design | Codex assisted with the supplied spec-driven workflow, capability boundaries, requirements and task plans | Requirements were checked against the assignment email, brief, data README and evaluation cases |
+| Data ingestion | Generated relational import, provenance and validation code | Preserved originals; detected future delivery dates, stale/conflicting prices, null-value semantics and the staff-count discrepancy |
+| Knowledge retrieval | Generated document extraction, OCR and multilingual vector retrieval | Actual Tesseract and ONNX/pgvector retrieval ran; unsupported initial embedding choice was replaced with supported quantized multilingual MiniLM |
+| Access control | Generated sessions, farmer/district/expert policies and PostgreSQL RLS | Isolation and failed-query cleanup were exercised; database RLS was added after review showed application filtering alone was insufficient |
+| Domain tools | Generated the orchestrator, seven specialist functions and localized source-backed responses | Compared outputs against the supplied data, tested cross-domain questions, and changed missing-commodity questions to clarification instead of guessing |
+| Safety | Generated and adversarially reviewed response checks | Fixed cross-sentence negation bypasses; unrestricted expert replies were replaced with reviewed next-step options; unverified model prose is withheld |
+| Persistence | Generated messages, tickets and idempotency handling | Ticket/message/replay writes were made atomic after partial-write review; latest-history pagination was corrected |
+| Speech and photos | Generated audio/media endpoints, image-quality checks and model integration | Fixed PyAV compatibility through decoded PCM; upgraded Whisper after poor small-model samples; capped decoding and rejected repetitive transcripts. ResNet is explicitly non-diagnostic |
+| Browser interface | Generated the React interface, role screens, citations and speech controls | Actual desktop/mobile/admin checks exposed and corrected Host-header and Docker DNS proxy issues |
+| Groq migration | Replaced the local LLM connection with Groq | Selected an account-available model; replaced a rejected urllib transport with HTTPX; authenticated live completion and application chat succeeded. No key is included in source |
+| Deployment and reports | Assisted with Docker, CI/CD, Terraform, evaluation and documentation | Local tests/build/format/validation ran. Hosted CI and cloud deployment are not claimed |
+
+## Evidence and limits
+
+- The latest provider regression run passed **79 tests**, with zero skips and one TestClient dependency warning. Test output is retained under `tasks/`.
+- The original evaluation contains 54 cases: 53 executed, one lacked a real disease image, and 47 passed every literal machine check. This is not an accuracy claim.
+- Separate generated-audio checks reached source-backed answers in English, Hindi, Marathi and Tamil. Telugu recognition was poor; repetitive output is rejected. Generated audio is not human-recorded/native-speaker validation.
+- Native-speaker review, real-photo disease accuracy, hosted CI execution and cloud deployment remain unverified unless separately documented.
+- The earliest main-agent auth/safety test attempt was blocked by dependency installation; no observed-red claim is made for that attempt. Later regression failures and fixes were observed.
+- The submission-preparation review corrected the optional deployment workflow's generated backend HCL and clarified setup/Git/demo instructions.
+
+The final evaluation questions were not imported into runtime retrieval, failures were not relabelled as passes, and historical commits/review results were not fabricated.
+- Submission preparation keeps the required AI disclosure and measured limitations. A clean source export is provided for owner-controlled commits; no Git history was deleted/backdated and no commits were created for that request.
+
+- An additional generated Hindi-English audio sample misrecognized the crop and produced clarification. It is recorded as a limitation, not a passing mixed-speech answer; typed mixed-language evaluation remains separate.

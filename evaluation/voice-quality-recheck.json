@@ -1,0 +1,8 @@
+{
+  "source": "existing synthetic Telugu sample; final repetition filter recheck",
+  "status_code": 400,
+  "response": {
+    "detail": "Speech/photo service unavailable. Use text or retry."
+  },
+  "native_speaker_review": "unverified"
+}

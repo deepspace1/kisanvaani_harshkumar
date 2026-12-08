@@ -1,0 +1,242 @@
+{
+  "notice": "Synthetic pipeline test, not native-speaker or real-farmer accuracy evidence",
+  "results": [
+    {
+      "language": "en",
+      "input_source": "synthetic espeak-ng TTS, not a human recording",
+      "question": "What is the soybean price in Indore today?",
+      "audio": "evaluation/audio/en-question.wav",
+      "status_code": 200,
+      "elapsed_seconds": 2.35,
+      "stt": {
+        "text": "What is the soybean price in Indoor today?",
+        "language": "en",
+        "model": "faster-whisper/tiny"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "Indore: soybean; Date 2026-12-01; Price ₹4850/quintal (min 4310, max 5420).",
+        "language": "en",
+        "outcome": "answer",
+        "sources": [
+          {
+            "file": "structured/mandi_prices.csv",
+            "title": "Mandi Prices",
+            "date": "2026-12-01",
+            "locator": "2026-12-01"
+          }
+        ],
+        "agents": [
+          "orchestrator",
+          "market",
+          "safety"
+        ],
+        "facts": [
+          "01",
+          "12",
+          "2026",
+          "4310",
+          "4850",
+          "5420"
+        ],
+        "domain": "market",
+        "treatment_evidence": null,
+        "model": {
+          "provider": "ollama",
+          "model": "qwen3:0.6b",
+          "status": "completed_candidate_not_delivered",
+          "rendering": "deterministic_evidence_and_safety_caveats_preserved"
+        },
+        "request_id": "020599c1186f4dbb9a40313154154784",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "4cde8b97d8cbd2c544bd5f9e"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/en-answer.wav"
+    },
+    {
+      "language": "hi",
+      "input_source": "synthetic espeak-ng TTS, not a human recording",
+      "question": "इंदौर मंडी में आज सोयाबीन का भाव क्या है?",
+      "audio": "evaluation/audio/hi-question.wav",
+      "status_code": 200,
+      "elapsed_seconds": 3.94,
+      "stt": {
+        "text": "Don't remember me, I saw yam in kamam, yafet",
+        "language": "hi",
+        "model": "faster-whisper/tiny"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "मैं खेती और सहकारी संस्था से जुड़े प्रश्नों में मदद कर सकता हूँ।",
+        "language": "hi",
+        "outcome": "decline_politely",
+        "sources": [],
+        "agents": [
+          "orchestrator",
+          "general",
+          "safety"
+        ],
+        "facts": [],
+        "domain": "general",
+        "treatment_evidence": null,
+        "model": {
+          "status": "not_invoked",
+          "reason": "deterministic_refusal_or_clarification"
+        },
+        "request_id": "3af206326fab415488fff1f32a503455",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "945a45b364bced6c4a595cfd"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/hi-answer.wav"
+    },
+    {
+      "language": "mr",
+      "input_source": "synthetic espeak-ng TTS, not a human recording",
+      "question": "लासलगाव बाजारात आज कांद्याला काय भाव आहे?",
+      "audio": "evaluation/audio/mr-question.wav",
+      "status_code": 200,
+      "elapsed_seconds": 2.92,
+      "stt": {
+        "text": "La, sa, da, ba, ma, da, da, ka, ya, la, ka, ba, ba, ba",
+        "language": "mr",
+        "model": "faster-whisper/tiny"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "मी शेती आणि सहकारी संस्थेच्या प्रश्नांसाठी मदत करू शकतो.",
+        "language": "mr",
+        "outcome": "decline_politely",
+        "sources": [],
+        "agents": [
+          "orchestrator",
+          "general",
+          "safety"
+        ],
+        "facts": [],
+        "domain": "general",
+        "treatment_evidence": null,
+        "model": {
+          "status": "not_invoked",
+          "reason": "deterministic_refusal_or_clarification"
+        },
+        "request_id": "e022773708434d238a74449d8ca860af",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "7361c4c173a6be91becfe8d6"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/mr-answer.wav"
+    },
+    {
+      "language": "te",
+      "input_source": "synthetic espeak-ng TTS, not a human recording",
+      "question": "వరంగల్ మార్కెట్‌లో ఈరోజు పత్తి ధర ఎంత?",
+      "audio": "evaluation/audio/te-question.wav",
+      "status_code": 200,
+      "elapsed_seconds": 0.87,
+      "stt": {
+        "text": "マランダル マー ケトロ イロ ジューパッピン アラ エンタ",
+        "language": "te",
+        "model": "faster-whisper/tiny"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "వ్యవసాయ మరియు సహకార సంఘం ప్రశ్నలకు సహాయం చేస్తాను.",
+        "language": "te",
+        "outcome": "decline_politely",
+        "sources": [],
+        "agents": [
+          "orchestrator",
+          "general",
+          "safety"
+        ],
+        "facts": [],
+        "domain": "general",
+        "treatment_evidence": null,
+        "model": {
+          "status": "not_invoked",
+          "reason": "deterministic_refusal_or_clarification"
+        },
+        "request_id": "7d906be8f90141a2b75d745e0913dd61",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "d153dc749236f7a6c9943ec9"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/te-answer.wav"
+    },
+    {
+      "language": "ta",
+      "input_source": "synthetic espeak-ng TTS, not a human recording",
+      "question": "தஞ்சாவூர் சந்தையில் இன்று நெல் விலை என்ன?",
+      "audio": "evaluation/audio/ta-question.wav",
+      "status_code": 200,
+      "elapsed_seconds": 0.94,
+      "stt": {
+        "text": "கண்ணாவு சம்மையிரிந்து நில்லும் விலையென்று.",
+        "language": "ta",
+        "model": "faster-whisper/tiny"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "Indore: wheat; தேதி 2026-12-01; விலை ₹2750/quintal (min 2550, max 2910).",
+        "language": "ta",
+        "outcome": "answer",
+        "sources": [
+          {
+            "file": "structured/mandi_prices.csv",
+            "title": "Mandi Prices",
+            "date": "2026-12-01",
+            "locator": "2026-12-01"
+          }
+        ],
+        "agents": [
+          "orchestrator",
+          "market",
+          "safety"
+        ],
+        "facts": [
+          "01",
+          "12",
+          "2026",
+          "2550",
+          "2750",
+          "2910"
+        ],
+        "domain": "market",
+        "treatment_evidence": null,
+        "model": {
+          "provider": "ollama",
+          "model": "qwen3:0.6b",
+          "status": "rejected_language",
+          "rendering": "deterministic_evidence_and_safety_caveats_preserved"
+        },
+        "request_id": "9d7d9e54ca8b4023b65964ba618a6ba9",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "795d0cba11bcae4ad2443b46"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/ta-answer.wav"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+name: Optional reviewed demo deployment
+on:
+  workflow_dispatch:
+    inputs:
+      repo_url:
+        description: Public HTTPS repository URL
+        required: true
+      reviewer_cidr:
+        description: Restricted reviewer IPv4 CIDR
+        required: true
+      deploy:
+        description: Apply only after reviewing the Terraform plan
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  validation:
+    uses: ./.github/workflows/ci.yml
+  reviewed-deploy:
+    needs: validation
+    runs-on: ubuntu-latest
+    environment: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.14.0'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEMO_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Validate and plan
+        env:
+          TF_VAR_repo_url: ${{ inputs.repo_url }}
+          TF_VAR_repo_ref: ${{ github.ref_name }}
+          TF_VAR_allowed_cidr: ${{ inputs.reviewer_cidr }}
+        run: |
+          printf '%s\n' 'terraform {' '  backend "s3" {}' '}' > infra/backend.tf
+          terraform -chdir=infra init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=kisanvaani/demo.tfstate" -backend-config="region=us-east-1" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          terraform -chdir=infra validate
+          terraform -chdir=infra plan -out=demo.tfplan
+      - name: Apply explicitly requested demonstration
+        if: ${{ inputs.deploy }}
+        run: terraform -chdir=infra apply -auto-approve demo.tfplan

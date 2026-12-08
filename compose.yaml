@@ -1,0 +1,80 @@
+name: kisanvaani
+x-backend: &backend
+  image: kisanvaani-backend:local
+  build: .
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgresql://kisan:${POSTGRES_PASSWORD:-local-synthetic-demo}@database:5432/kisan
+    DATA_DIR: /app/data/kisanvaani-data-pack
+    RUNTIME_DIR: /app/runtime
+    STATE_DB: /app/runtime/state.db
+    MODEL_CACHE: /app/models
+    HF_HOME: /app/models/hf
+    EMBEDDING_MODEL: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+    DEMO_MODE: ${DEMO_MODE:-true}
+    LLM_PROVIDER: groq
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+    WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    TTS_PROVIDER: ${TTS_PROVIDER:-edge}
+  volumes:
+    - runtime:/app/runtime
+    - models:/app/models
+services:
+  database:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: kisan
+      POSTGRES_USER: kisan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-synthetic-demo}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U kisan -d kisan']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  initialize:
+    <<: *backend
+    restart: 'no'
+    command: [python, -m, services.initialize]
+    depends_on:
+      database: {condition: service_healthy}
+  knowledge:
+    <<: *backend
+    command: [uvicorn, 'services.knowledge_api:app', --host, '0.0.0.0', --port, '8002']
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+  assistant:
+    <<: *backend
+    command: [uvicorn, 'services.assistant_api:app', --host, '0.0.0.0', --port, '8001']
+    environment:
+      <<: *env
+      KNOWLEDGE_URL: http://knowledge:8002
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+  speech:
+    <<: *backend
+    command: [uvicorn, 'services.speech:app', --host, '0.0.0.0', --port, '8003']
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+  gateway:
+    <<: *backend
+    environment:
+      <<: *env
+      ASSISTANT_URL: http://assistant:8001
+      SPEECH_URL: http://speech:8003
+      KNOWLEDGE_URL: http://knowledge:8002
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+      assistant: {condition: service_started}
+      speech: {condition: service_started}
+  web:
+    build: ./frontend
+    ports: ['${APP_PORT:-8080}:80']
+    depends_on: [gateway]
+    restart: unless-stopped
+volumes:
+  database:
+  runtime:
+  models:

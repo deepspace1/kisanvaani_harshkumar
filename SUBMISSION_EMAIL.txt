@@ -1,0 +1,22 @@
+Use Reply on the original Hiyaku Systems assignment email.
+Recipient: corporate@hiyakusystems.com
+Keep the original subject (or use: KisanVaani Hackathon — Final Submission — [Your Name]).
+
+Replace all bracketed fields below before sending. Omit the optional demo line if there is no video. Do not include your API key.
+
+Hello Hiyaku Systems Team,
+
+Please find my KisanVaani submission:
+
+Repository: [Public repository URL]
+Final commit: [Full hash from git rev-parse HEAD]
+Setup and run from the repository root: bash scripts/start.sh
+Application: http://localhost:8080
+Demo video (optional): [Video URL]
+
+The repository includes the bundled data pack, setup and Groq configuration instructions, design note, data-quality report, evaluation results, AI usage log, Docker services, CI/CD workflows and Terraform configuration. Known limitations and unverified checks are documented in the evaluation and verification reports.
+
+Thank you for reviewing my submission.
+
+Regards,
+[Your full name]

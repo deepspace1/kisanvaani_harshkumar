@@ -1,0 +1,37 @@
+{
+  "fixture": "data/kisanvaani-data-pack/images/quality_tests/leaf_clear_synthetic.jpg",
+  "notice": "Synthetic quality fixture; not disease accuracy evidence",
+  "response": {
+    "language": "en",
+    "sources": [],
+    "agents": [
+      "crop_health",
+      "safety"
+    ],
+    "facts": [],
+    "domain": "crop_health",
+    "text": "A photo alone cannot confirm this disease. I am sending it to a crop expert. Do not spray based on this image.",
+    "outcome": "escalate",
+    "escalation_reason": "Photo diagnosis needs crop expert",
+    "model": {
+      "model": "Xenova/resnet-18 ONNX int8",
+      "status": "executed",
+      "label": "wall clock",
+      "confidence": 0.22101277112960815,
+      "limitation": "ImageNet object model, not validated for crop disease; diagnosis requires expert"
+    },
+    "quality": {
+      "ok": true,
+      "reason": null,
+      "brightness": 162.54800415039062,
+      "sharpness": 72.61032104492188
+    },
+    "request_id": "15f0f63cdfc342bf859c70bab765dcc1",
+    "safety": {
+      "approved": true,
+      "action": "approved"
+    },
+    "ticket_id": "KV-2FE241F58E",
+    "id": "47b111cdb911324f2e4aed0d"
+  }
+}

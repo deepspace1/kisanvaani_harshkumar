@@ -1,0 +1,15 @@
+{
+  "http_status": 200,
+  "model": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-20b",
+    "status": "completed_candidate_not_delivered",
+    "rendering": "deterministic_evidence_and_safety_caveats_preserved"
+  },
+  "outcome": "answer",
+  "safety": {
+    "approved": true,
+    "action": "approved"
+  },
+  "answer": "Indore: soybean; Date 2026-12-01; Price \u20b94850/quintal (min 4310, max 5420)."
+}

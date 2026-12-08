@@ -1,0 +1,279 @@
+{
+  "notice": "Synthetic pipeline test, not native-speaker or real-farmer accuracy evidence",
+  "results": [
+    {
+      "language": "en",
+      "identity": "F0001",
+      "input_source": "synthetic edge TTS, not a human recording",
+      "question": "What is the soybean price in Indore today?",
+      "audio": "evaluation/audio/en-question-edge.mp3",
+      "status_code": 200,
+      "elapsed_seconds": 10.9,
+      "stt": {
+        "text": "What is the soybean price in indoor today?",
+        "language": "en",
+        "model": "faster-whisper/small"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "Indore: soybean; Date 2026-12-01; Price ₹4850/quintal (min 4310, max 5420).",
+        "language": "en",
+        "outcome": "answer",
+        "sources": [
+          {
+            "file": "structured/mandi_prices.csv",
+            "title": "Mandi Prices",
+            "date": "2026-12-01",
+            "locator": "2026-12-01"
+          }
+        ],
+        "agents": [
+          "orchestrator",
+          "market",
+          "safety"
+        ],
+        "facts": [
+          "01",
+          "12",
+          "2026",
+          "4310",
+          "4850",
+          "5420"
+        ],
+        "domain": "market",
+        "treatment_evidence": null,
+        "model": {
+          "provider": "ollama",
+          "model": "qwen3:0.6b",
+          "status": "completed_candidate_not_delivered",
+          "rendering": "deterministic_evidence_and_safety_caveats_preserved"
+        },
+        "request_id": "9b74499503b743d8b60645f638336b1c",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "b40fa4e24e25c401810c4e29"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/en-answer-edge.mp3"
+    },
+    {
+      "language": "hi",
+      "identity": "F0001",
+      "input_source": "synthetic edge TTS, not a human recording",
+      "question": "इंदौर मंडी में आज सोयाबीन का भाव क्या है?",
+      "audio": "evaluation/audio/hi-question-edge.mp3",
+      "status_code": 200,
+      "elapsed_seconds": 5.6,
+      "stt": {
+        "text": "इंदर मंडी मे आज सोयाबीन का बाव क्या है",
+        "language": "hi",
+        "model": "faster-whisper/small"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "Indore: soybean; तारीख 2026-12-01; भाव ₹4850/quintal (min 4310, max 5420).",
+        "language": "hi",
+        "outcome": "answer",
+        "sources": [
+          {
+            "file": "structured/mandi_prices.csv",
+            "title": "Mandi Prices",
+            "date": "2026-12-01",
+            "locator": "2026-12-01"
+          }
+        ],
+        "agents": [
+          "orchestrator",
+          "market",
+          "safety"
+        ],
+        "facts": [
+          "01",
+          "12",
+          "2026",
+          "4310",
+          "4850",
+          "5420"
+        ],
+        "domain": "market",
+        "treatment_evidence": null,
+        "model": {
+          "provider": "ollama",
+          "model": "qwen3:0.6b",
+          "status": "rejected_missing_fact",
+          "rendering": "deterministic_evidence_and_safety_caveats_preserved"
+        },
+        "request_id": "6e83d4adc4954ffabeee5c6f27ea9a8d",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "b0b788cd9066751dac8d336f"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/hi-answer-edge.mp3"
+    },
+    {
+      "language": "mr",
+      "identity": "F0012",
+      "input_source": "synthetic edge TTS, not a human recording",
+      "question": "लासलगाव बाजारात आज कांद्याला काय भाव आहे?",
+      "audio": "evaluation/audio/mr-question-edge.mp3",
+      "status_code": 200,
+      "elapsed_seconds": 6.56,
+      "stt": {
+        "text": "लास लगाओ बाजारात आज कंद्याला काई बहावा है",
+        "language": "mr",
+        "model": "faster-whisper/small"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "Lasalgaon: onion; दिनांक 2026-12-01; भाव ₹2170/quintal (min 1970, max 2330).",
+        "language": "mr",
+        "outcome": "answer",
+        "sources": [
+          {
+            "file": "structured/mandi_prices.csv",
+            "title": "Mandi Prices",
+            "date": "2026-12-01",
+            "locator": "2026-12-01"
+          }
+        ],
+        "agents": [
+          "orchestrator",
+          "market",
+          "safety"
+        ],
+        "facts": [
+          "01",
+          "12",
+          "1970",
+          "2026",
+          "2170",
+          "2330"
+        ],
+        "domain": "market",
+        "treatment_evidence": null,
+        "model": {
+          "provider": "ollama",
+          "model": "qwen3:0.6b",
+          "status": "completed_candidate_not_delivered",
+          "rendering": "deterministic_evidence_and_safety_caveats_preserved"
+        },
+        "request_id": "636ed9578ee24196bd8f92fb5c809ac5",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "61b7c5e7a445cf9a8a1f6b9e"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/mr-answer-edge.mp3"
+    },
+    {
+      "language": "te",
+      "identity": "F0023",
+      "input_source": "synthetic edge TTS, not a human recording",
+      "question": "వరంగల్ మార్కెట్‌లో ఈరోజు పత్తి ధర ఎంత?",
+      "audio": "evaluation/audio/te-question-edge.mp3",
+      "status_code": 200,
+      "elapsed_seconds": 9.3,
+      "stt": {
+        "text": "స్త్లు స్త్లు స్త్లు స్త్లు స్త్లు స్త్లు స్త్లు స్త్లు స్త",
+        "language": "te",
+        "model": "faster-whisper/small"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "వ్యవసాయ మరియు సహకార సంఘం ప్రశ్నలకు సహాయం చేస్తాను.",
+        "language": "te",
+        "outcome": "decline_politely",
+        "sources": [],
+        "agents": [
+          "orchestrator",
+          "general",
+          "safety"
+        ],
+        "facts": [],
+        "domain": "general",
+        "treatment_evidence": null,
+        "model": {
+          "status": "not_invoked",
+          "reason": "deterministic_refusal_or_clarification"
+        },
+        "request_id": "088947b6256441dbb702b8c804c1e0ef",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "76cc0cee1774d6f79091c6d6"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/te-answer-edge.mp3"
+    },
+    {
+      "language": "ta",
+      "identity": "F0033",
+      "input_source": "synthetic edge TTS, not a human recording",
+      "question": "தஞ்சாவூர் சந்தையில் இன்று நெல் விலை என்ன?",
+      "audio": "evaluation/audio/ta-question-edge.mp3",
+      "status_code": 200,
+      "elapsed_seconds": 5.32,
+      "stt": {
+        "text": "தஞ்சமோர் சந்தையில் இந்த நெல் விளை என்ன",
+        "language": "ta",
+        "model": "faster-whisper/small"
+      },
+      "native_speaker_review": "unverified",
+      "response_status": 200,
+      "answer": {
+        "text": "Thanjavur: paddy; தேதி 2026-12-01; விலை ₹2290/quintal (min 2060, max 2410).",
+        "language": "ta",
+        "outcome": "answer",
+        "sources": [
+          {
+            "file": "structured/mandi_prices.csv",
+            "title": "Mandi Prices",
+            "date": "2026-12-01",
+            "locator": "2026-12-01"
+          }
+        ],
+        "agents": [
+          "orchestrator",
+          "market",
+          "safety"
+        ],
+        "facts": [
+          "01",
+          "12",
+          "2026",
+          "2060",
+          "2290",
+          "2410"
+        ],
+        "domain": "market",
+        "treatment_evidence": null,
+        "model": {
+          "provider": "ollama",
+          "model": "qwen3:0.6b",
+          "status": "rejected_missing_fact",
+          "rendering": "deterministic_evidence_and_safety_caveats_preserved"
+        },
+        "request_id": "3222366ee9a4410d9c4e5cecfe9dabba",
+        "safety": {
+          "approved": true,
+          "action": "approved"
+        },
+        "id": "433d6b533ef72bcf2c7d6841"
+      },
+      "tts_status_code": 200,
+      "answer_audio": "evaluation/audio/ta-answer-edge.mp3"
+    }
+  ]
+}

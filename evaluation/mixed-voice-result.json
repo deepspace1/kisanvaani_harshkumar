@@ -1,0 +1,39 @@
+{
+  "input_source": "synthetic Edge TTS, not human-recorded speech",
+  "question": "इंदौर मंडी में soybean का rate क्या है?",
+  "language": "hi-en",
+  "stt_status": 200,
+  "stt": {
+    "text": "इंद और मंडी में सोबीं का रेट क्या है",
+    "language": "hi-en",
+    "model": "faster-whisper/small"
+  },
+  "native_speaker_review": "unverified",
+  "chat_status": 200,
+  "answer": {
+    "text": "कृपया फसल, स्थान और अपना प्रश्न बताएं।",
+    "language": "hi-en",
+    "outcome": "clarify",
+    "sources": [],
+    "agents": [
+      "orchestrator",
+      "market",
+      "safety"
+    ],
+    "facts": [],
+    "domain": "market",
+    "treatment_evidence": null,
+    "model": {
+      "status": "not_invoked",
+      "reason": "deterministic_refusal_or_clarification"
+    },
+    "request_id": "e14a4a5827554b119c59baaaca78667f",
+    "safety": {
+      "approved": true,
+      "action": "approved"
+    },
+    "id": "8e180a5ae66fc149ccb12737"
+  },
+  "tts_status": 200,
+  "answer_audio": "evaluation/audio/hi-en-answer-edge.mp3"
+}

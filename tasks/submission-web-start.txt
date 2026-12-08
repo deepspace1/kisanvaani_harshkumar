@@ -1,0 +1,5 @@
+time="2026-12-07T16:47:46+05:30" level=warning msg="volume \"kisanvaani_models\" already exists but was not created by Docker Compose. Use `external: true` to use an existing volume"
+ Container kisanvaani-web-1  Recreate
+ Container kisanvaani-web-1  Recreated
+ Container kisanvaani-web-1  Starting
+ Container kisanvaani-web-1  Started
